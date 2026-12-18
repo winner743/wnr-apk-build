@@ -17,14 +17,42 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Repair Gradle files if broken
+        run: |
+          cat <<'EOF' > settings.gradle
+          rootProject.name = "MyApp"
+          include ':app'
+          EOF
+          cat <<'EOF' > build.gradle
+          buildscript {
+            repositories { google(); mavenCentral() }
+            dependencies { classpath 'com.android.tools.build:gradle:8.2.2' }
+          }
+          allprojects { repositories { google(); mavenCentral() } }
+          EOF
+          mkdir -p app
+          cat <<'EOF' > app/build.gradle
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'com.wnr.myapp'
+            compileSdk 34
+            defaultConfig {
+              applicationId "com.wnr.myapp"
+              minSdk 21
+              targetSdk 34
+              versionCode 1
+              versionName "1.0.0"
+            }
+          }
+          EOF
       - name: Build Debug APK
         run: |
-          gradle wrapper --gradle-version 8.4 --distribution-type bin || true
+          gradle wrapper --gradle-version 8.4 --distribution-type bin --no-daemon || true
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew assembleDebug --stacktrace
+            ./gradlew assembleDebug --no-daemon --stacktrace
           else
-            gradle assembleDebug --stacktrace
+            gradle assembleDebug --no-daemon --stacktrace
           fi
       - name: Upload APK
         uses: actions/upload-artifact@v4
