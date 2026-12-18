@@ -7,23 +7,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - name: Generate Gradle Wrapper & Build
+      - name: Check files
+        run: ls -la && ls -la app || true
+      - name: Build APK
         run: |
           gradle wrapper --gradle-version 8.4 --distribution-type bin || true
-          chmod +x ./gradlew || true
           if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
             ./gradlew assembleDebug --stacktrace
           else
             gradle assembleDebug --stacktrace
           fi
-      - name: Rename APK
-        run: |
-          APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
-          cp "$APK_PATH" app/build/outputs/apk/debug/WNR_App.apk
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: WNR_App-apk
-          path: app/build/outputs/apk/debug/WNR_App.apk
+          path: app/build/outputs/apk/debug/*.apk
